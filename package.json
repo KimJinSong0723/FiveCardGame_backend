@@ -1,0 +1,13 @@
+{
+  "dependencies": {
+    "bcryptjs": "^3.0.2",
+    "cors": "^2.8.5",
+    "express": "^5.1.0",
+    "ioredis": "^5.8.2",
+    "jsonwebtoken": "^9.0.2",
+     "hls.js": "^1.6.14",
+    "mongoose": "^8.19.1",
+    "multer": "^2.0.2",
+    "socket.io": "^4.8.1"
+  }
+}

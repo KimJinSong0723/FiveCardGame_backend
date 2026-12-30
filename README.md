@@ -1,48 +1,49 @@
-# 🃏 실시간 5인 주패(Jupae) 웹 게임 서버
+# 🃏 Real-Time 5-Player Jupae (Trick-Taking) Web Game Server
 
-Node.js, Express, Socket.IO를 기반으로 구축된 **5인 멀티플레이어 트릭테이킹(주패) 카드 게임 및 실시간 WebRTC 시그널링 서버**입니다 [0.1.1]. 54장의 카드 분배, 비딩(판 부르기), 주패·편(파트너) 결정, 10턴(총 50장) 트릭 판정 및 점수 정산, 5판 주기 벌점 규칙까지 서버 단에서 실시간으로 동기화합니다 [0.1.1].
+A real-time **5-player multiplayer trick-taking card game (Jupae) and WebRTC signaling server** built with Node.js, Express, and Socket.IO [0.1.1]. The server handles full game state synchronization including 54-card deck shuffling and dealing, bidding, trump (Jupae) and partner selection, 10-turn (50-card) trick evaluation, scoring, and 5-round penalty rules [0.1.1].
 
 ---
 
-## 🛠 기술 스택 (Tech Stack)
+## 🛠 Tech Stack
 
 * **Runtime & Framework:** Node.js, Express [0.1.1]
-* **Real-time Communication:** Socket.IO (게임 상태 동기화 및 채팅/이모지) [0.1.1]
-* **P2P Media Signaling:** WebRTC (`offer`, `answer`, `candidate` 중계) [0.1.1]
+* **Real-Time Communication:** Socket.IO (Game state sync, emojis, and in-game reactions) [0.1.1]
+* **P2P Media Signaling:** WebRTC (`offer`, `answer`, `candidate` relay) [0.1.1]
 * **Security & Auth:** HTTPS (`server.key`, `server.cert`), JSON Web Token (`jsonwebtoken`) [0.1.1]
-* **Frontend Serving:** 정적 빌드 파일 서빙 (`./build`, `/ready`, `/main` 라우팅) [0.1.1]
+* **Static File Serving:** Serves compiled frontend assets from `./build` (`/ready`, `/main` routes) [0.1.1]
 
 ---
 
-## ✨ 주요 기능
+## ✨ Key Features
 
-### 1. 대기실 및 방 관리
-* **방 생성 및 입장:** 중복 방 ID 검증 후 방을 생성하고 JWT 토큰(유효기간 5시간)을 발급합니다 [0.1.1].
-* **관전자(Viewer) 지원:** 플레이어 정원(5명)이 가득 찬 방에 접속할 경우 자동으로 관전자 모드로 입장하여 경기를 지켜볼 수 있습니다 [0.1.1].
-* **준비 상태 동기화:** 5명의 플레이어가 모두 준비(`checked === '1'`) 상태가 되면 게임을 시작합니다 [0.1.1].
+### 1. Lobby & Room Management
+* **Room Creation & Joining:** Validates duplicate room IDs, creates game rooms, and issues JWT session tokens (valid for 5 hours) [0.1.1].
+* **Spectator (Viewer) Mode:** Automatically assigns incoming users as viewers when a room already has 5 active players [0.1.1].
+* **Ready State Synchronization:** Tracks player readiness (`checked === '1'`) and initializes the match once all 5 players are ready [0.1.1].
 
-### 2. 카드 분배 및 게임 규칙 엔진
-* **54장 카드 덱 구성:** 조커 2장(`0-1`, `0-2`), 스페이드 A(`1-1`), 숫자 2(4장) 및 일반 카드(3~K)를 포함한 총 54장의 카드를 무작위로 10장씩 5명에게 분배하고 나머지 4장은 밑장(`below4`)으로 보관합니다 [0.1.1].
-* **판 부르기(Bidding) 및 100점 선언:** 순서대로 점수를 부르거나 패스하며 최고 입찰자(`buyeduser`)를 결정합니다 [0.1.1]. 100점을 선언한 경우 즉시 밑장 4장을 지급하고 특수 승패 규칙을 적용합니다 [0.1.1].
-* **주패 및 편(Partner) 설정:** 입찰자가 주패(1장, 3장, 4장, 11장, 12장 조합)와 편 카드를 지정하면 카드 서열(`listsortaftercall`)과 문양 분류(`listforfront`)를 실시간으로 재계산합니다 [0.1.1].
-* **까기(Block) 및 5판 규칙:** 아무도 판을 부르지 않고 유찰될 경우 조건(주패 2장 이상 및 특정 문양 3장 이상 보유)에 따른 감점(-50점)을 처리하며, 5판(`playcount % 5 === 0`)마다 한 번도 판을 사지 않은 플레이어에게 벌점(-50점)을 부과합니다 [0.1.1].
+### 2. Card Dealing & Game Rule Engine
+* **54-Card Deck Generation:** Shuffles and deals 10 cards each to 5 players—including 2 Jokers (`0-1`, `0-2`), Ace of Spades (`1-1`), four `2`s, and standard cards (`3` through `K`)—while reserving the remaining 4 cards as the kitty (`below4`) [0.1.1].
+* **Bidding & 100-Point Call:** Manages sequential score bidding (`wishcall`) or passing (`passcall`) to determine the highest bidder (`buyeduser`). Declaring `100` immediately grants the 4 kitty cards and applies high-stakes win/loss rules [0.1.1].
+* **Trump & Partner Configuration:** Dynamically recalculates card hierarchy (`listsortaftercall`) and suit classification (`listforfront`) once the bidder selects the trump cards (1, 3, 4, 11, or 12 cards) and partner card [0.1.1].
+* **Misdeal (Block) & 5-Round Rules:** Applies a `-50` point penalty under specific hand conditions if all players pass during bidding, and penalizes (`-50` points) any player who has not won a bid within every 5-round cycle (`playcount % 5 === 0`) [0.1.1].
 
-### 3. 트릭 진행 및 점수 계산
-* **50장(10턴) 라운드 진행:** 매 턴 5명이 낸 카드를 비교해 승자에게 다음 턴 선(First turn)을 부여하고, `5`, `10`, `K` 카드에 따른 획득/먹힌 점수(`lostscore`)를 집계합니다 [0.1.1].
-* **자동 라운드 재시작:** 50장의 카드가 모두 소진되거나 100점 선언 실패 시 최종 점수를 정산한 뒤 좌석 순서를 한 칸씩 회전시켜 다음 판을 자동으로 시작합니다 [0.1.1].
+### 3. Trick Evaluation & Automated Rounds
+* **50-Card (10-Trick) Gameplay:** Evaluates played cards each turn, assigns the next lead to the trick winner, and tracks point cards (`5`, `10`, `K`) accumulated against the bidder (`lostscore`) [0.1.1].
+* **Automatic Round Rotation:** Settles scores upon completion of 50 cards (or immediately if a 100-point bid fails), rotates seating order by one position, and starts the next round automatically [0.1.1].
 
-### 4. 소셜 및 WebRTC 시그널링
-* **실시간 상호작용:** 고민 중 표시(`thinking`), 이모지(`emoji`), 메시지 이모티콘(`messageemo`) 브로드캐스트를 지원합니다 [0.1.1].
-* **WebRTC 중계:** 플레이어 간 음성/영상 통화를 위한 SDP(`offer`, `answer`) 및 ICE 후보(`candidate`) 교환을 지원합니다 [0.1.1].
+### 4. Social & WebRTC Signaling
+* **Live Reactions:** Broadcasts player status indicators (`thinking`), emojis (`emoji`), and message reactions (`messageemo`) to room participants [0.1.1].
+* **WebRTC Relay:** Forwards SDP (`offer`, `answer`) and ICE candidates (`candidate`) for peer-to-peer voice/video chat [0.1.1].
 
 ---
 
-## 📁 프로젝트 구조
+## 📁 Project Structure
 
 ```text
-├── server.js        # Express, HTTPS 및 Socket.IO 메인 서버 로직
-├── server.key       # HTTPS SSL 개인키 (직접 배치 필요)
-├── server.cert      # HTTPS SSL 인증서 (직접 배치 필요)
-├── build/           # 프론트엔드 정적 빌드 디렉토리
+├── server.js        # Main Express, HTTPS, and Socket.IO server logic
+├── server.key       # SSL private key for HTTPS (required)
+├── server.cert      # SSL certificate for HTTPS (required)
+├── build/           # Compiled frontend static files
 │   └── index.html
 └── package.json
+
